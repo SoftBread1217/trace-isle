@@ -8,9 +8,9 @@
   <title>迹屿 · iOS 虚拟定位与动态轨迹模拟工具</title>
   <link rel="icon" href="./isle.svg?v=10" type="image/svg+xml">
   <link rel="stylesheet" href="./vendor/leaflet.css">
-  <link rel="stylesheet" href="./style.css?v=15">
+  <link rel="stylesheet" href="./style.css?v=16">
   <script defer src="./vendor/leaflet.js"></script>
-  <script type="module" src="./app.js?v=14"></script>
+  <script type="module" src="./app.js?v=16"></script>
 </head>
 <body>
   <header class="top"><div class="wrap top-inner">
@@ -46,7 +46,7 @@
           <button id="field-manual" type="button">在地图上指定操场</button>
           <div class="map-box"><div id="campus-map" aria-label="操场与模拟路线地图"></div><span class="map-hint" id="campus-map-status" role="status"></span></div>
           <div id="field-preview" hidden><strong id="field-length"></strong><p id="field-guide" class="helper"></p>
-          <div class="finder-actions"><button id="use-field" type="button">使用这条跑道</button><button id="edit-template" type="button">调整为估算模板</button></div></div>
+          <div class="finder-actions"><button id="use-field" type="button">使用这条跑道</button><button id="use-center" type="button">选用操场中心</button><button id="edit-template" type="button">调整为估算模板</button></div></div>
         </div>
         <div id="route-editor">
         <div class="panel-head"><div><h2 id="route-title">路线地图</h2><p id="route-name"></p></div>
@@ -54,6 +54,8 @@
         <div class="mode-switch" role="group" aria-label="定位模式">
           <button id="route-mode" type="button" aria-pressed="true">动态轨迹</button>
           <button id="pick-fixed" type="button" aria-pressed="false">固定点定位</button>
+          <button id="enter-point" type="button">输入经纬度</button>
+          <button id="stadium-center" type="button" hidden>选用陵水体育场中心</button>
         </div>
         <div class="map-box"><div id="map" aria-label="可缩放的路线地图"></div><div id="map-hint" class="map-hint" hidden></div></div>
         <div class="map-footer"><label><input id="basemap" type="checkbox" checked> 在线底图</label><span id="map-status" role="status"></span><span id="point-count">0 个点</span></div>

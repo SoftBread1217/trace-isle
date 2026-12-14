@@ -1,7 +1,8 @@
 import { advancePlayback, canCloseRoute, closeRoute, decodeRoute, encodeRoute, isClosedRoute, makeRoute,
   MAX_POINTS, normalizePoints, tripSample, parsePace, formatPace, setRouteSpeed, wrapLongitude } from './route.js?v=14';
 import { setupUSB } from './usb.js?v=14';
-import { LINGSHUI_STADIUM, QUEEN_MARY_MILE_END, setupCampusFinder, sharedTrackPoints, streetBasemap } from './presets.js?v=14';
+import { LINGSHUI_STADIUM, QUEEN_MARY_MILE_END, setupCampusFinder, sharedTrackPoints } from './presets.js?v=16';
+import { streetBasemap } from './basemap.js?v=16';
 
 const $ = id => document.getElementById(id);
 const L = window.L;
@@ -9,7 +10,7 @@ const map = L.map('map', { minZoom: 2, maxZoom: 19, zoomControl: true }).setView
 const routeLine = L.polyline([], { color: '#216851', weight: 4, opacity: .95, interactive: false }).addTo(map);
 const cursor = L.circleMarker([0, 0], { radius: 8, color: '#fff', weight: 3, fillColor: '#0c4939', fillOpacity: 1, interactive: false });
 const pins = L.layerGroup().addTo(map);
-const tiles = streetBasemap(L, $('map-status'));
+const tiles = streetBasemap(L, map, $('map-status'));
 
 let route = makeRoute([], 10);
 let target = null;
@@ -109,6 +110,7 @@ function syncControls() {
   $('draw').setAttribute('aria-pressed', String(drawing));
   $('draw').textContent = drawing ? '完成画线' : '地图画轨迹';
   $('close-route').disabled = !drawing || !canCloseRoute(route.points);
+  $('stadium-center').hidden = !pickingFixed;
   $('map-hint').hidden = !drawing && !pickingFixed;
   $('map-hint').textContent = pickingFixed ? '点击地图选择固定位置'
     : count < 2 ? '依次点击地图，选至少两个不同的点' : '继续加点，或完成／闭合路线';
@@ -336,6 +338,11 @@ $('close-route').onclick = () => {
     notify('已把轨迹终点连接回起点。');
   } catch (error) { notify(error.message, true); }
 };
+$('enter-point').onclick = () => {
+  $('coordinate-form').closest('details').open = true;
+  $('latitude').focus();
+};
+$('stadium-center').onclick = () => applyFixedPoint(LINGSHUI_STADIUM.center);
 $('pick-fixed').onclick = () => {
   pause(); usb.release(); mode = 'ready'; pickingFixed = true; drawing = false;
   paintSample(); syncControls();
@@ -427,7 +434,7 @@ else if (new URLSearchParams(location.search).get('preset') === 'mile-end') {
   loadPreset(QUEEN_MARY_MILE_END);
 }
 setBasemap();
-const closePicker = setupCampusFinder({L, showRoute: () => map.invalidateSize({pan:false}), measure: points => makeRoute(points, 10).metres, use(points, name) {
+const closePicker = setupCampusFinder({L, usePoint: applyFixedPoint, showRoute: () => map.invalidateSize({pan:false}), measure: points => makeRoute(points, 10).metres, use(points, name) {
   loadPreset({points, name});
   fieldName = name;
   syncControls();

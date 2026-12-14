@@ -1,3 +1,4 @@
+import { streetBasemap } from './basemap.js?v=16';
 import { isClosedRoute, wrapLongitude } from './route.js?v=14';
 
 // Mile End campus, from the footpath east of the Clock Tower to Library Square.
@@ -35,7 +36,7 @@ const stadiumPoints = Array.from({ length: 32 }, (_, index) => {
 });
 
 export const LINGSHUI_STADIUM = {
-  name: '陵水体育场 · 示意环线',
+  name: '陵水体育场 · 示意环线', center: centre,
   points: counterclockwiseTrack([...stadiumPoints, [...stadiumPoints[0]]]),
 };
 
@@ -162,20 +163,7 @@ export function nearbyVenues(rows, school) {
 }
 
 
-export function streetBasemap(L, status) {
-  const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19,
-    attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-  });
-  let failed = false;
-  tiles.on('loading', () => { failed = false; status.textContent = '正在加载底图…'; });
-  tiles.on('tileerror', () => { failed = true; status.textContent = '底图加载失败，可刷新重试。'; });
-  tiles.on('load', () => { if (!failed) status.textContent = ''; });
-  tiles.on('remove', () => { status.textContent = ''; });
-  return tiles;
-}
-
-export function setupCampusFinder({L, measure, use, showRoute}) {
+export function setupCampusFinder({L, measure, use, usePoint, showRoute}) {
   const $ = id => document.getElementById(id);
   const status = message => { $('school-status').textContent=message; };
   const demoSchool = ['陵水黎安国际教育创新试验区','海南 · 陵水','陵水体育场;海南陵水黎安',...centre,[]];
@@ -202,7 +190,7 @@ export function setupCampusFinder({L, measure, use, showRoute}) {
     $('route-editor').hidden=true;
     if (!map) {
       map=L.map('campus-map',{maxZoom:19});
-      const tiles=streetBasemap(L, $('campus-map-status'));
+      const tiles=streetBasemap(L, map, $('campus-map-status'));
       requestAnimationFrame(() => { if ($('basemap').checked) tiles.addTo(map); });
       $('basemap').addEventListener('change',()=>$('basemap').checked?tiles.addTo(map):tiles.remove());
       candidates=L.layerGroup().addTo(map);
@@ -361,6 +349,13 @@ export function setupCampusFinder({L, measure, use, showRoute}) {
     placing=true;status('放大到能看清操场，点击中心生成跑道模板。');
   };
   $('edit-template').onclick=()=>select(chosen,true);
+  $('use-center').onclick=()=>{
+    if (!chosen) return;
+    const point = model?.center ?? chosen.center;
+    closePicker();
+    usePoint(point);
+    $('play').focus({preventScroll:true});
+  };
   $('use-field').onclick=()=>{
     if(!chosen || !points.length)return;
     const name=[school?.[0],fieldLabel,model || chosen.estimated?'估算路线':'地图跑道'].filter(Boolean).join(' · ');

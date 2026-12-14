@@ -153,7 +153,7 @@ async def control(ws):
 
 ASSETS = {"index.html", "app.js", "route.js", "presets.js", "usb.js", "style.css", "isle.svg",
           "vendor/leaflet.js", "vendor/leaflet.css",
-          "receive.html", "guide.html"}
+          "receive.html", "guide.html", "basemap.js", "campus-data/lingshui.json"}
 
 
 async def assets(request):

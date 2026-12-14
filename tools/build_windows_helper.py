@@ -9,7 +9,7 @@ FILES = (
     "Start-Windows-USB.cmd", "usb_host.py", "index.html", "guide.html",
     "app.js", "usb.js", "presets.js", "route.js", "style.css", "isle.svg",
     "receive.html", "vendor/leaflet.css", "vendor/leaflet.js", "vendor/LICENSE",
-    "campus-data/README.md", "campus-data/schools.json",
+    "basemap.js", "campus-data/lingshui.json", "campus-data/README.md", "campus-data/schools.json",
 )
 
 
