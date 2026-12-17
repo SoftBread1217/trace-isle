@@ -1,13 +1,13 @@
 // A local, non-interactive layer below the online tiles. Missing tiles stay transparent.
 function campusUnderlay(L, map, onChange) {
-  const coverage = L.latLngBounds([18.3971,110.0069], [18.4055,110.0199]);
+  const coverage = L.latLngBounds([18.382,109.986], [18.413,110.028]);
   const pane = 'campusDetail';
   const element = map.createPane(pane);
   element.style.zIndex = 190;
   element.style.pointerEvents = 'none';
   const shapes = L.layerGroup(), labels = L.layerGroup(), details = L.layerGroup();
-  let pending = false, ready = false, active = false;
-  const colors = {campus:'#fffce9', water:'#b6dce8', green:'#ccf1d9', area:'#f3efdf', building:'#ddd7d2'};
+  let pending = false, ready = false;
+  const colors = {land:'#f6f4ef', wood:'#d3e8c9', campus:'#fffce9', water:'#b6dce8', green:'#ccf1d9', area:'#f3efdf', building:'#ddd7d2'};
   function draw(rows) {
     const options = { pane, interactive:false };
     for (const [kind,name,points] of rows) {
@@ -25,10 +25,10 @@ function campusUnderlay(L, map, onChange) {
     }
   }
   function update() {
-    const visible = active && map.getZoom() >= 15 && coverage.intersects(map.getBounds());
+    const visible = map.getZoom() >= 13 && coverage.intersects(map.getBounds());
     if (visible && !ready && !pending) {
       pending = true;
-      fetch('./campus-data/lingshui.json').then(response => {
+      fetch('./campus-data/lingshui.json?v=17').then(response => {
         if (!response.ok) throw new Error();
         return response.json();
       }).then(rows => {
@@ -43,23 +43,21 @@ function campusUnderlay(L, map, onChange) {
     if (ready && visible && map.getZoom() >= 17) details.addTo(map); else details.remove();
   }
   return {
-    enable() { active = true; map.on('moveend',update); update(); },
-    disable() { active = false; map.off('moveend',update); update(); },
+    update,
     shown() { return map.hasLayer(shapes) && coverage.contains(map.getCenter()); }
   };
 }
 
 export function streetBasemap(L, map, status) {
-  const tiles = L.gridLayer({
-    maxZoom:19, keepBuffer:1,
-    attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-  });
+  const tiles = L.gridLayer({maxZoom:19, keepBuffer:1});
+  map.attributionControl.addAttribution('© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors');
   const jobs = new Map();
   const local = campusUnderlay(L,map,report);
   const retry = document.createElement('button');
   retry.type = 'button';
   retry.textContent = '重试底图';
-  retry.onclick = retryVisible;
+  retry.onclick = () => retryVisible(false);
+  let recoveryTimer;
 
   function visibleJobs() {
     const bounds = map.getContainer().getBoundingClientRect();
@@ -70,8 +68,18 @@ export function streetBasemap(L, map, status) {
     });
   }
   function report() {
-    if (!map.hasLayer(tiles)) return;
+    clearTimeout(recoveryTimer);
+    if (!map.hasLayer(tiles)) {
+      status.textContent = local.shown() ? '正在使用陵水简图' : '在线底图已关闭';
+      return;
+    }
     const visible = visibleJobs();
+    // A proxy can recover without Windows firing an "online" event.
+    // Limit background recovery to two single requests per failed tile.
+    const next = Math.min(...visible.map(job => job.nextTry));
+    if (Number.isFinite(next) && !document.hidden && navigator.onLine) {
+      recoveryTimer = setTimeout(() => retryVisible(true), Math.max(0, next - Date.now()));
+    }
     const missing = visible.some(job => job.state === 'missing');
     const coarse = visible.some(job => job.state === 'coarse');
     if (missing || coarse) {
@@ -82,12 +90,38 @@ export function streetBasemap(L, map, status) {
       status.textContent = visible.some(job => job.state === 'loading') ? '正在加载底图…' : '';
     }
   }
-  function retryVisible() {
+  function retryVisible(automatic) {
+    if (!map.hasLayer(tiles) || document.hidden || !map.getContainer().clientWidth) return;
+    local.update();
     for (const job of visibleJobs()) {
-      if (job.state === 'missing' || job.state === 'coarse') job.start();
+      if (automatic && job.nextTry > Date.now()) continue;
+      if (job.state === 'missing' || job.state === 'coarse') job.start(automatic);
     }
     report();
   }
+  function resume() {
+    if (document.hidden || !navigator.onLine || !map.getContainer().clientWidth) return;
+    local.update();
+    // Handle a suspended tab returning to the foreground after a long outage.
+    if (map.hasLayer(tiles)) {
+      for (const job of visibleJobs()) {
+        if (job.failedAt && Date.now() - job.failedAt >= 5000) job.start(true);
+      }
+    }
+    report();
+  }
+  map.whenReady(() => {
+    local.update();
+    map.on('moveend', local.update);
+    map.on('moveend', report);
+    window.addEventListener('focus',resume);
+    document.addEventListener('visibilitychange',resume);
+  });
+  map.on('unload', () => {
+    window.removeEventListener('focus',resume);
+    document.removeEventListener('visibilitychange',resume);
+    clearTimeout(recoveryTimer);
+  });
 
   tiles.createTile = function({x,y,z}, done) {
     const tile = document.createElement('div');
@@ -103,6 +137,10 @@ export function streetBasemap(L, map, status) {
     }
     function settle(state) {
       job.state = state;
+      if (state !== 'ready') {
+        job.failedAt = Date.now();
+        job.nextTry = job.failedAt + ([6000, 30000][job.recoveries] ?? Infinity);
+      }
       // Leaflet tracks one completion per tile, even after a manual retry.
       if (!finished) {
         finished = true;
@@ -128,15 +166,21 @@ export function streetBasemap(L, map, status) {
       };
       img.onerror = () => {
         cancel();
-        if (!attempt) timer = setTimeout(() => request(1), 800);
-        else if (!parent && z > 0) request(2);
+        if (!job.recoveries && !attempt) timer = setTimeout(() => request(1), 800);
+        else if (!job.recoveries && !parent && z > 0) request(2);
         else settle(tile.childElementCount ? 'coarse' : 'missing');
       };
       timer = setTimeout(img.onerror, 4500);
       const path = parent ? [z-1,Math.floor(x/2),Math.floor(y/2)] : [z,x,y];
       img.src = 'https://tile.openstreetmap.org/'+path.join('/')+'.png';
     }
-    const job = {tile,zoom:z,cancel,start() { job.state = 'loading'; request(0); }};
+    const job = {tile, zoom:z, cancel, recoveries:0, start(automatic = false) {
+      job.recoveries = automatic ? job.recoveries + 1 : 0;
+      job.failedAt = null;
+      job.nextTry = Infinity;
+      job.state = 'loading';
+      request(0);
+    }};
     jobs.set(tile,job);
     job.start();
     return tile;
@@ -144,16 +188,11 @@ export function streetBasemap(L, map, status) {
   tiles.on('tileunload', ({tile}) => { jobs.get(tile)?.cancel(); jobs.delete(tile); });
   tiles.on('loading', () => { status.textContent = '正在加载底图…'; });
   tiles.on('load', report);
-  tiles.on('add', () => {
-    local.enable();
-    map.on('moveend', report);
-    window.addEventListener('online',retryVisible);
-  });
+  const online = () => retryVisible(false);
+  tiles.on('add', () => window.addEventListener('online',online));
   tiles.on('remove', () => {
-    local.disable();
-    map.off('moveend', report);
-    window.removeEventListener('online',retryVisible);
-    status.textContent = '';
+    window.removeEventListener('online',online);
+    report();
   });
   return tiles;
 }

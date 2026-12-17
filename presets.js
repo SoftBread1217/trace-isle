@@ -1,4 +1,4 @@
-import { streetBasemap } from './basemap.js?v=16';
+import { streetBasemap } from './basemap.js?v=17';
 import { isClosedRoute, wrapLongitude } from './route.js?v=14';
 
 // Mile End campus, from the footpath east of the Clock Tower to Library Square.

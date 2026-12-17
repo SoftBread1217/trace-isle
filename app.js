@@ -1,8 +1,8 @@
 import { advancePlayback, canCloseRoute, closeRoute, decodeRoute, encodeRoute, isClosedRoute, makeRoute,
   MAX_POINTS, normalizePoints, tripSample, parsePace, formatPace, setRouteSpeed, wrapLongitude } from './route.js?v=14';
 import { setupUSB } from './usb.js?v=14';
-import { LINGSHUI_STADIUM, QUEEN_MARY_MILE_END, setupCampusFinder, sharedTrackPoints } from './presets.js?v=16';
-import { streetBasemap } from './basemap.js?v=16';
+import { LINGSHUI_STADIUM, QUEEN_MARY_MILE_END, setupCampusFinder, sharedTrackPoints } from './presets.js?v=17';
+import { streetBasemap } from './basemap.js?v=17';
 
 const $ = id => document.getElementById(id);
 const L = window.L;

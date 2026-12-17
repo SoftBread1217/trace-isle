@@ -4,7 +4,7 @@
 
 2026-11-23 快照覆盖北纬 18–54 度、东经 73–135 度检索框。学校索引收录带中文或汉字名称的大学地图条目，一个学校可以有多个校区条目；覆盖范围不等于学校或行政区边界。自动推荐会核对场地完整外轮廓和初始模拟路线是否都在所选校区的地图边界内。圈长根据轨迹几何计算，场馆边界只用于生成可调整的估算模板。
 
-陵水简图 `lingshui.json` 来自 [OpenStreetMap 地图数据](https://www.openstreetmap.org/#map=16/18.40139/110.01342)，按上方 ODbL 1.0 提供。每行包含类别、名称和纬经度点列。仅选取体育场周边部分地物，海岸线在图外闭合。
+陵水简图 `lingshui.json` 来自 [OpenStreetMap 地图数据](https://www.openstreetmap.org/#map=16/18.40139/110.01342)，按上方 ODbL 1.0 提供。每行包含类别、名称和纬经度点列。简图覆盖黎安园区部分道路、建筑、场地和海岸，包含北邮玛丽女王海南学院与体育场。下载 [OSM 原始数据](https://api.openstreetmap.org/api/0.6/map.json?bbox=109.986,18.382,110.028,18.413) 后用 `python tools/build_lingshui.py map.json` 重新生成，需 Shapely 2。
 
 ## 数据生成
 
